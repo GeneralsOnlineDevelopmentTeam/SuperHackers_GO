@@ -195,6 +195,9 @@ enum
 	MSG_BOX_NO							= 0x02, //Display the No button
 	MSG_BOX_OK							= 0x08, //Display the Ok button
 	MSG_BOX_CANCEL					= 0x04, //Display the Cancel button
+#if defined(GENERALS_ONLINE)
+   MSG_BOX_NONE						= 0x08, //Display no buttons, just the text
+#endif
 };
 
 

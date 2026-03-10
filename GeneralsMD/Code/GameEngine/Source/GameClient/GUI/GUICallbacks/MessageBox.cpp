@@ -74,6 +74,11 @@ GameWindow *MessageBoxYesNoCancel(UnicodeString titleString,UnicodeString bodySt
 }
 
 
+GameWindow* MessageBoxNoButtons(UnicodeString titleString, UnicodeString bodyString, bool bShowLogo)
+{
+	return TheWindowManager->gogoMessageBox(-1, -1, -1, -1, MSG_BOX_NONE, titleString, bodyString, nullptr, nullptr, nullptr, nullptr, bShowLogo);
+}
+
 GameWindow *MessageBoxOkCancel(UnicodeString titleString,UnicodeString bodyString,GameWinMsgBoxFunc okCallback,GameWinMsgBoxFunc cancelCallback)///< convenience function for displaying a Message box with Ok and Cancel buttons
 {
 	return TheWindowManager->gogoMessageBox(-1,-1,-1,-1,MSG_BOX_OK | MSG_BOX_CANCEL , titleString, bodyString, nullptr, nullptr, okCallback, cancelCallback);

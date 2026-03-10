@@ -129,6 +129,8 @@ FILE *g_UT_commaLog=nullptr;
 #include "../../GameEngineDevice/Include/W3DDevice/GameClient/Module/W3DModelDraw.h"
 extern void externalAddTree(Coord3D location, Real scale, Real angle, AsciiString name);
 #endif
+#include "../OnlineServices_RoomsInterface.h"
+#include "../NextGenMP_defines.h"
 
 
 
@@ -1186,6 +1188,7 @@ void GameLogic::startNewGame( Bool loadingSaveGame )
 	Bool isChallengeCampaign = m_gameMode == GAME_SINGLE_PLAYER && currentCampaign && currentCampaign->m_isChallengeCampaign;
 
 	// Fill in the game color and Factions before we do the Load Screen
+	GameInfo* game = nullptr;
 	TheGameInfo = nullptr;
 	if (TheNetwork)
 	{
@@ -1197,7 +1200,11 @@ void GameLogic::startNewGame( Bool loadingSaveGame )
 		else
 		{
 			DEBUG_LOG(("Starting gamespy game"));
-			TheGameInfo = TheGameSpyGame;	/// @todo: MDC add back in after demo
+#if defined(GENERALS_ONLINE)
+            TheGameInfo = game = TheNGMPGame;
+#else
+            TheGameInfo = game = TheGameSpyGame;	/// @todo: MDC add back in after demo
+#endif
 		}
 	}
 	else

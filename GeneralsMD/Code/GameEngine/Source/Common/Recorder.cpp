@@ -47,6 +47,7 @@
 #include "Common/CRCDebug.h"
 #include "Common/OptionPreferences.h"
 #include "Common/version.h"
+#include "../OnlineServices_RoomsInterface.h"
 
 constexpr const char s_genrep[] = "GENREP";
 constexpr const UnsignedInt replayBufferBytes = 8192;
@@ -636,8 +637,13 @@ void RecorderClass::startRecording(GameDifficulty diff, Int originalGameMode, In
 		}
 		else
 		{
-			theSlotList = GameInfoToAsciiString(TheGameSpyGame);
-			localIndex = TheGameSpyGame->getLocalSlotNum();
+#if defined(GENERALS_ONLINE)
+          theSlotList = GameInfoToAsciiString(TheNGMPGame);
+          localIndex = TheNGMPGame->getLocalSlotNum();
+#else
+          theSlotList = GameInfoToAsciiString(TheGameSpyGame);
+          localIndex = TheGameSpyGame->getLocalSlotNum();
+#endif
 		}
 	}
 	else

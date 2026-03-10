@@ -51,6 +51,7 @@
 #include "GameLogic/ScriptEngine.h"
 #include "Common/Recorder.h"
 #include "GameClient/MessageBox.h"
+#include "GameNetwork/GeneralsOnline/NGMP_include.h"
 
 
 #if defined(DEBUG_CRC)
@@ -110,6 +111,10 @@ public:
 	void update();																			///< Process command list
 	void liteupdate();																	///< Do a lightweight update to send packets and pass messages.
 	Bool deinit();																			///< Shutdown connections, release memory
+
+#if defined(GENERALS_ONLINE)
+	virtual void SeedLatencyData(int latency);
+#endif
 
 	void setLocalAddress(UnsignedInt ip, UnsignedInt port);
 	UnsignedInt getRunAhead() { return m_runAhead; }
@@ -177,6 +182,10 @@ public:
 	UnsignedInt getPingFrame();
 	Int getPingsSent();
 	Int getPingsReceived();
+
+#if defined(GENERALS_ONLINE)
+	ConnectionManager* GetConnectionManager() override { return m_conMgr; }
+#endif
 
 protected:
 	void GetCommandsFromCommandList();														///< Remove commands from TheCommandList and put them on the Network command list.
@@ -364,7 +373,16 @@ void Network::init()
 	return;
 }
 
-void Network::setSawCRCMismatch()
+#if defined(GENERALS_ONLINE)
+void Network::SeedLatencyData(int highestLatency)
+{
+	NetworkLog(ELogVerbosity::LOG_RELEASE, "[PRESEED] Seeding with highest latency %d", highestLatency);
+
+	m_conMgr->SeedLatencyData(highestLatency);
+}
+#endif
+
+void Network::setSawCRCMismatch( void )
 {
 	m_sawCRCMismatch = TRUE;
 
@@ -506,7 +524,11 @@ Bool Network::processCommand(GameMessage *msg)
 		if (m_localStatus == NETLOCALSTATUS_PREGAME) {
 			// a sort-of-hack that prevents extraneous frames from being executed before the game actually starts.
 			// Idealy this shouldn't be necessary, but I don't think its hurting anything by being here.
+#if defined(GENERALS_ONLINE_RUN_FAST)
 			if (TheGameLogic->getFrame() == 1) {
+#else
+			if (TheGameLogic->getFrame() == 1) {
+#endif
 				m_localStatus = NETLOCALSTATUS_INGAME;
 				NetCommandList *netcmdlist = m_conMgr->getFrameCommandList(0); // clear out frame 0 since we skipped it
 				deleteInstance(netcmdlist);
@@ -646,9 +668,17 @@ void Network::processRunAheadCommand(NetRunAheadCommandMsg *msg) {
 	if (frameGrouping < 1) {
 		frameGrouping = 1; // Having a value less than 1 doesn't make sense.
 	}
+
+#if defined(GENERALS_ONLINE)
+	if (frameGrouping > FRAME_GROUPING_CAP) {
+		frameGrouping = FRAME_GROUPING_CAP; // Max of a half a second.
+	}
+#else
 	if (frameGrouping > 500) {
 		frameGrouping = 500; // Max of a half a second.
 	}
+#endif
+
 	m_conMgr->setFrameGrouping(frameGrouping);
 }
 
@@ -702,6 +732,13 @@ void Network::update()
 	GetCommandsFromCommandList(); // Remove commands from TheCommandList and send them to the connection manager.
 	if (m_conMgr != nullptr) {
 		if (m_localStatus == NETLOCALSTATUS_INGAME) {
+#if defined(GENERALS_ONLINE_RUN_FAST)
+			m_frameRate = 60;
+#elif defined(GENERALS_ONLINE_HIGH_FPS_SERVER)
+			m_frameRate = GENERALS_ONLINE_HIGH_FPS_LIMIT;
+#else
+			m_frameRate = 30;
+#endif
 			m_conMgr->updateRunAhead(m_runAhead, m_frameRate, m_didSelfSlug, getExecutionFrame());
 			m_didSelfSlug = FALSE;
 		}

@@ -1,5 +1,5 @@
 /*
-**	Command & Conquer Generals Zero Hour(tm)
+**	Command & Conquer Generals(tm)
 **	Copyright 2025 Electronic Arts Inc.
 **
 **	This program is free software: you can redistribute it and/or modify
@@ -28,7 +28,7 @@
 
 #pragma once
 
-#include "GameNetwork/udp.h"
+// NGMP NOTE: We have multiple transports now, so UDPTransport is what Transport was. It's the legacy, direct connection transport the original game used. Transport is now a base class.#include "GameNetwork/udp.h"
 #include "GameNetwork/NetworkDefs.h"
 
 /**
@@ -43,20 +43,20 @@ class Transport //: public MemoryPoolObject
 public:
 
 	Transport();
-	~Transport();
+	virtual ~Transport();
 
-	Bool init( AsciiString ip, UnsignedShort port );
-	Bool init( UnsignedInt ip, UnsignedShort port );
-	void reset();
-	Bool update();									///< Call this once a GameEngine tick, regardless of whether the frame advances.
+	virtual Bool init(AsciiString ip, UnsignedShort port) = 0;
+	virtual Bool init( UnsignedInt ip, UnsignedShort port ) = 0;
+	virtual void reset() = 0;
+	virtual Bool update() = 0;									///< Call this once a GameEngine tick, regardless of whether the frame advances.
 
-	Bool doRecv();		///< call this to service the receive packets
-	Bool doSend();		///< call this to service the send queue.
+	virtual Bool doRecv() = 0;		///< call this to service the receive packets
+	virtual Bool doSend() = 0;		///< call this to service the send queue.
 
-	Bool queueSend(UnsignedInt addr, UnsignedShort port, const UnsignedByte *buf, Int len /*,
-		NetMessageFlags flags, Int id */);				///< Queue a packet for sending to the specified address and port.  This will be sent on the next update() call.
+	virtual Bool queueSend(UnsignedInt addr, UnsignedShort port, const UnsignedByte *buf, Int len /*,
+		NetMessageFlags flags, Int id */) = 0;				///< Queue a packet for sending to the specified address and port.  This will be sent on the next update() call.
 
-	Bool allowBroadcasts(Bool val) { if (!m_udpsock) return false; return (m_udpsock->AllowBroadcasts(val))?true:false; }
+	virtual Bool allowBroadcasts(Bool val) = 0;
 
 	// Latency insertion and packet loss
 	void setLatency( Bool val ) { m_useLatency = val; }
@@ -77,11 +77,7 @@ public:
 	DelayedTransportMessage m_delayedInBuffer[MAX_MESSAGES];
 #endif
 
-	UnsignedShort m_port;
-private:
-	Bool m_winsockInit;
-	UDP *m_udpsock;
-
+protected:
 	// Latency insertion and packet loss
 	Bool m_useLatency;
 	Bool m_usePacketLoss;

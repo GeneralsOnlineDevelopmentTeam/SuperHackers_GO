@@ -29,6 +29,7 @@
 #pragma once
 
 #include "gamespy/gstats/gpersist.h"
+#include "GameNetwork/GeneralsOnline/NextGenMP_defines.h"
 
 #define MAX_BUDDY_CHAT_LEN 128
 
@@ -42,6 +43,12 @@ public:
 	void reset();
 
 	Int id;
+
+#if defined(GENERALS_ONLINE) // Extra data added in GO
+	int elo_rating;
+	int elo_num_matches;
+#endif
+
 	PerGeneralMap wins;
 	PerGeneralMap losses;
 	PerGeneralMap games;              //first: playerTemplate #,  second: #games played (see also gamesAsRandom)

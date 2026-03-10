@@ -96,11 +96,15 @@ public:
 	virtual Real getUnknownBytesPerSecond() = 0;
 	virtual Real getUnknownPacketsPerSecond() = 0;
 
-	virtual void updateLoadProgress( Int percent ) = 0;
-	virtual void loadProgressComplete() = 0;
-	virtual void sendTimeOutGameStart() = 0;
-	virtual UnsignedInt getLocalPlayerID()= 0;
-	virtual UnicodeString getPlayerName(Int playerNum)= 0;
+#if defined(GENERALS_ONLINE)
+	virtual void SeedLatencyData(int highestLatency) = 0;
+#endif
+
+	virtual void updateLoadProgress(Int percent) = 0;
+	virtual void loadProgressComplete(void) = 0;
+	virtual void sendTimeOutGameStart(void) = 0;
+	virtual UnsignedInt getLocalPlayerID() = 0;
+	virtual UnicodeString getPlayerName(Int playerNum) = 0;
 	virtual Int getNumPlayers() = 0;
 
 	virtual Int getAverageFPS() = 0;
@@ -111,7 +115,9 @@ public:
 	virtual Bool sawCRCMismatch() = 0;
 	virtual void setSawCRCMismatch() = 0;
 
-	virtual Bool isPlayerConnected(Int playerID) = 0;
+#if defined(GENERALS_ONLINE)
+	virtual ConnectionManager* GetConnectionManager() = 0;
+#endif	virtual Bool isPlayerConnected(Int playerID) = 0;
 
 	virtual void notifyOthersOfCurrentFrame() = 0;					///< Tells all the other players what frame we are on.
 	virtual void notifyOthersOfNewFrame(UnsignedInt frame) = 0;							///< Tells all the other players that we are on a new frame.
@@ -126,6 +132,8 @@ public:
 	virtual UnsignedInt getPingFrame() = 0;
 	virtual Int getPingsSent() = 0;
 	virtual Int getPingsReceived() = 0;
+
+	virtual Bool isPlayerConnected(Int playerID) = 0;
 };
 
 

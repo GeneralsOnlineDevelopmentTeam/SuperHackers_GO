@@ -97,6 +97,8 @@
 #include "WW3D2/ww3d.h"
 
 #include "W3DDevice/GameClient/CameraShakeSystem.h"
+#include "GameNetwork/GeneralsOnline/NextGenMP_defines.h"
+#include "GameNetwork/GeneralsOnline/OnlineServices_Init.h"
 
 // 30 fps
 Real TheW3DFrameLengthInMsec = MSEC_PER_LOGICFRAME_REAL; // default is 33msec/frame == 30fps. but we may change it depending on sys config.
@@ -1896,11 +1898,31 @@ void W3DView::setPitchToDefault()
 
 //-------------------------------------------------------------------------------------------------
 //-------------------------------------------------------------------------------------------------
+#if defined(GENERALS_ONLINE)
+void W3DView::setDefaultView(Real pitch, Real angle, Real maxHeight, bool bForceDefaultCam)
+#else
 void W3DView::setDefaultView(Real pitch, Real angle, Real maxHeight)
+#endif
 {
 	// MDC - we no longer want to rotate maps (design made all of them right to begin with)
 	//	m_defaultAngle = angle * M_PI/180.0f;
 	m_defaultPitch = pitch;
+
+    // TODO_NGMP: Better way of doing this
+#if defined(GENERALS_ONLINE)
+    if (bForceDefaultCam)
+    {
+      // safety for shellmap, etc
+      TheWritableGlobalData->m_minCameraHeight = 120.f;
+      TheWritableGlobalData->m_maxCameraHeight = 310.f;
+    }
+    else
+    {
+      TheWritableGlobalData->m_minCameraHeight = NGMP_OnlineServicesManager::Settings.Camera_GetMinHeight();
+      TheWritableGlobalData->m_maxCameraHeight = NGMP_OnlineServicesManager::Settings.DetermineCameraMaxHeight();
+    }
+#endif
+
 	m_maxHeightAboveGround = TheGlobalData->m_maxCameraHeight*maxHeight;
 	if (m_minHeightAboveGround > m_maxHeightAboveGround)
 		m_maxHeightAboveGround = m_minHeightAboveGround;

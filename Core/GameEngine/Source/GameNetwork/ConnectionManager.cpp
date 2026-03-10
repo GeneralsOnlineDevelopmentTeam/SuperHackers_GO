@@ -52,6 +52,7 @@
 #include "GameLogic/VictoryConditions.h"
 #include "GameClient/DisconnectMenu.h"
 #include "GameClient/InGameUI.h"
+#include "GameNetwork/GeneralsOnline/NextGenTransport.h"
 
 static Bool hasValidTransferFileExtension(const AsciiString& filePath)
 {
@@ -1469,7 +1470,11 @@ void ConnectionManager::initTransport() {
 	DEBUG_LOG(("ConnectionManager::initTransport - Initializing Transport"));
 
 	delete m_transport;
-	m_transport = new Transport;
+#if defined(GENERALS_ONLINE)
+    m_transport = new NextGenTransport;
+#else
+    m_transport = new Transport;
+#endif
 	m_transport->reset();
 	m_transport->init(m_localAddr, m_localPort);
 }

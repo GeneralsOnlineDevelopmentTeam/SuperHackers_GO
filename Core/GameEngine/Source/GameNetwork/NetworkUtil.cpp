@@ -27,13 +27,27 @@
 
 #include "GameNetwork/networkutil.h"
 
-// TheSuperHackers @tweak Mauller 26/08/2025 reduce the minimum runahead from 10
-// This lets network games run at latencies down to 133ms when the network conditions allow
+#if defined(GENERALS_ONLINE)
+#if defined(GENERALS_ONLINE_HIGH_FPS_SERVER)
+Int MIN_LOGIC_FRAMES = 5;
+Int MAX_FRAMES_AHEAD = 128;
+Int MIN_RUNAHEAD = 4;
+Int FRAME_DATA_LENGTH = (MAX_FRAMES_AHEAD + 1) * 2;
+Int FRAMES_TO_KEEP = (MAX_FRAMES_AHEAD / 2) + 1;
+#else
+Int MIN_LOGIC_FRAMES = 5;
+Int MAX_FRAMES_AHEAD = 128;
+Int MIN_RUNAHEAD = 4;
+Int FRAME_DATA_LENGTH = (MAX_FRAMES_AHEAD + 1) * 2;
+Int FRAMES_TO_KEEP = (MAX_FRAMES_AHEAD / 2) + 1;
+#endif
+#else
 Int MIN_LOGIC_FRAMES = 5;
 Int MAX_FRAMES_AHEAD = 128;
 Int MIN_RUNAHEAD = 4;
 Int FRAME_DATA_LENGTH = (MAX_FRAMES_AHEAD+1)*2;
 Int FRAMES_TO_KEEP = (MAX_FRAMES_AHEAD/2) + 1;
+#endif
 
 #ifdef DEBUG_LOGGING
 
@@ -203,7 +217,11 @@ Bool CommandRequiresDirectSend(NetCommandMsg *msg) {
 			(msg->getNetCommandType() == NETCOMMANDTYPE_FRAMERESENDREQUEST)) {
 		return TRUE;
 	}
+#if defined(GENERALS_ONLINE)
 	return FALSE;
+#else
+	return FALSE;
+#endif
 }
 
 const char* GetNetCommandTypeAsString(NetCommandType type) {

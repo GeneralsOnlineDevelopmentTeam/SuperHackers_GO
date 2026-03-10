@@ -108,6 +108,48 @@
 
 #include "Common/version.h"
 
+#include "GameNetwork/GeneralsOnline/NextGenMP_defines.h"
+
+// GENERALS ONLINE
+#include "GameNetwork/GeneralsOnline/OnlineServices_Init.h"
+#include "GameNetwork/GameSpyOverlay.h"
+#include <chrono>
+#include "ww3d.h"
+
+static bool g_bTearDownGeneralsOnlineRequested = false;
+void TearDownGeneralsOnline()
+{
+	g_bTearDownGeneralsOnlineRequested = true;
+
+	EGOTearDownReason teardownReason = NGMP_OnlineServicesManager::GetInstance()->GetTeardownReason();
+
+	if (teardownReason != EGOTearDownReason::USER_REQUESTED_SILENT)
+	{
+		UnicodeString title, body;
+
+		if (teardownReason == EGOTearDownReason::USER_LOGOUT)
+		{
+			title = L"Logged Out";
+			body = L"You are now logged out of GeneralsOnline.";
+		}
+		else if (teardownReason == EGOTearDownReason::LOST_CONNECTION)
+		{
+			title = TheGameText->fetch("GUI:GSErrorTitle");
+			body = L"Your connection to the Generals Online servers was lost.";
+		}
+		else
+		{
+			title = TheGameText->fetch("GUI:GSErrorTitle");
+			body = L"An unknown error occurred.";
+		}
+
+		NGMP_OnlineServicesManager::GetInstance()->ResetPendingFullTeardownReason();
+
+		GameSpyCloseAllOverlays();
+		GSMessageBoxOk(title, body);
+	}
+}
+
 
 //-------------------------------------------------------------------------------------------------
 
@@ -290,7 +332,8 @@ GameEngine::~GameEngine()
 
 	delete TheGameLODManager;
 	TheGameLODManager = nullptr;
-
+	// GENERALS ONLINE
+	NGMP_OnlineServicesManager::DestroyInstance();
 	Drawable::killStaticImages();
 
 	_Module.Term();
@@ -756,6 +799,9 @@ void GameEngine::init()
 	resetSubsystems();
 
 	HideControlBar();
+
+	// NGMP_CHANGE: Init our settings
+	NGMP_OnlineServicesManager::Settings.Initialize();
 }
 
 /** -----------------------------------------------------------------------------------------------
@@ -875,7 +921,11 @@ DECLARE_PERF_TIMER(GameEngine_update)
 /** -----------------------------------------------------------------------------------------------
  * Update the game engine by updating the GameClient and GameLogic singletons.
  */
-void GameEngine::update()
+#if defined(GENERALS_ONLINE_HIGH_FPS_RENDER)
+extern NGMPGame* TheNGMPGame;
+#endif
+
+void GameEngine::update(void)
 {
 	USE_PERF_TIMER(GameEngine_update)
 	{
@@ -883,7 +933,20 @@ void GameEngine::update()
 			// VERIFY CRC needs to be in this code block.  Please to not pull TheGameLogic->update() inside this block.
 			VERIFY_CRC
 
-			TheRadar->UPDATE();
+#if defined(GENERALS_ONLINE_HIGH_FPS_RENDER)
+			// NGMP_NOTE: Lock the shellmap to 30fps until we fix everything
+			if (TheNGMPGame != nullptr && TheGameLogic->isInGame() && !TheShell->isShellActive())
+			{
+				TheFramePacer->setFramesPerSecondLimit(NGMP_OnlineServicesManager::Settings.Graphics_GetFPSLimit());
+				TheWritableGlobalData->m_useFpsLimit = NGMP_OnlineServicesManager::Settings.Graphics_GetFPSLimit();
+			}
+			else
+			{
+				TheFramePacer->setFramesPerSecondLimit(GENERALS_ONLINE_HIGH_FPS_LIMIT);
+			}
+#endif
+			
+				TheRadar->UPDATE();
 
 			/// @todo Move audio init, update, etc, into GameClient update
 
@@ -891,9 +954,23 @@ void GameEngine::update()
 			TheGameClient->UPDATE();
 			TheMessageStream->propagateMessages();
 
+			if (g_bTearDownGeneralsOnlineRequested) // delayed tear down
+			{
+				g_bTearDownGeneralsOnlineRequested = false;
+
+				NGMP_OnlineServicesManager::DestroyInstance();
+
+			}
+			
+
 			if (TheNetwork != nullptr)
 			{
 				TheNetwork->UPDATE();
+			}
+
+			if (NGMP_OnlineServicesManager::GetInstance() != nullptr)
+			{
+				NGMP_OnlineServicesManager::GetInstance()->Tick();
 			}
 		}
 
@@ -977,6 +1054,7 @@ void GameEngine::execute()
 					else
 						RELEASE_CRASH(("Uncaught Exception in GameEngine::update"));
 				}
+#if !defined(GENERALS_ONLINE_USE_SENTRY)
 				catch (...)
 				{
 					// try to save info off
@@ -990,6 +1068,7 @@ void GameEngine::execute()
 					}
 					RELEASE_CRASH(("Uncaught Exception in GameEngine::update"));
 				}
+#endif
 			}
 
 			TheFramePacer->update();
